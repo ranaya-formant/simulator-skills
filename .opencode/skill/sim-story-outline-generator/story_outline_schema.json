@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "description": "Narrative outline of a work environment over one hour",
+  "properties": {
+    "environmentDescription": {
+      "type": "string",
+      "description": "Brief description of the work environment and the low-risk, low-judgment role"
+    },
+    "timeSegments": {
+      "type": "array",
+      "description": "Exactly 6 time segments covering a 1-hour period (60 minutes total). Must provide exactly 6 segments numbered 1-6.",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "description": "A 10-minute time segment with narrative description of events",
+        "properties": {
+          "segmentNumber": {
+            "type": "number",
+            "description": "Segment number from 1 to 6, each representing a 10-minute interval"
+          },
+          "minuteRange": {
+            "type": "string",
+            "description": "Time range for this segment, e.g. '0-10 minutes', '10-20 minutes'"
+          },
+          "narrative": {
+            "type": "string",
+            "description": "2-3 sentences describing what occurs in this 10-minute time segment"
+          }
+        },
+        "required": ["segmentNumber", "minuteRange", "narrative"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["environmentDescription", "timeSegments"],
+  "additionalProperties": false
+}

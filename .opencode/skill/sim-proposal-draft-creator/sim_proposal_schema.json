@@ -1,0 +1,762 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SimulationProposal",
+  "description": "Complete simulation proposal for AI training on low-risk, low-judgment robotics operations tasks",
+  "type": "object",
+  "required": [
+    "devices",
+    "gameStates",
+    "dataStreams",
+    "commands",
+    "events",
+    "aiPhilosophy",
+    "gameObjective",
+    "taskDescription",
+    "documents",
+    "kpiStream",
+    "preventativeStream",
+    "diagnosticStream",
+    "stateTransitions"
+  ],
+  "properties": {
+    "devices": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Robotic devices in the simulation",
+      "items": {
+        "$ref": "#/definitions/DeviceDefinition"
+      }
+    },
+    "gameStates": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Operational states. One must have isDefault=true.",
+      "items": {
+        "$ref": "#/definitions/GameState"
+      }
+    },
+    "dataStreams": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Data streams: typically one KPI (business metric), one preventative (root cause), one diagnostic (symptoms)",
+      "items": {
+        "$ref": "#/definitions/DataStream"
+      }
+    },
+    "commands": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Commands the AI can send. Should be safe, reversible, and documented in SOPs.",
+      "items": {
+        "$ref": "#/definitions/Command"
+      }
+    },
+    "events": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Notification events that fire on state transitions",
+      "items": {
+        "$ref": "#/definitions/EventDefinition"
+      }
+    },
+    "aiPhilosophy": {
+      "$ref": "#/definitions/AIPhilosophy"
+    },
+    "gameObjective": {
+      "type": "string",
+      "description": "Clear, measurable goal observable from KPI stream, e.g. 'Maintain uptime above 90%'"
+    },
+    "taskDescription": {
+      "type": "string",
+      "description": "Role description as a new hire would understand it. Emphasize monitoring, procedures, and escalation."
+    },
+    "documents": {
+      "type": "array",
+      "minItems": 1,
+      "description": "SOPs and guidance documents. ONE should contain the exact solution (thresholds + commands + parameters). Others can be plausible distractors.",
+      "items": {
+        "$ref": "#/definitions/GuidanceDocument"
+      }
+    },
+    "kpiStream": {
+      "type": "string",
+      "description": "Name of the KPI stream. Must match one of dataStreams[].name exactly."
+    },
+    "preventativeStream": {
+      "type": "string",
+      "description": "Name of the preventative stream (root cause indicator). Must match one of dataStreams[].name exactly."
+    },
+    "diagnosticStream": {
+      "type": "string",
+      "description": "Name of the diagnostic stream (symptom indicator). Must match one of dataStreams[].name exactly."
+    },
+    "stateTransitions": {
+      "type": "array",
+      "minItems": 1,
+      "description": "State transitions. Use stream_condition for degradation, command for recovery, timeout for natural recovery.",
+      "items": {
+        "$ref": "#/definitions/StateTransition"
+      }
+    },
+    "groundTruth": {
+      "$ref": "#/definitions/GroundTruth",
+      "description": "Optional ground truth configuration. Captures what's actually happening in physical reality vs. what sensors report."
+    },
+    "intentionalOmissions": {
+      "type": "array",
+      "description": "Optional list of details intentionally left out of SOPs to create learning opportunities.",
+      "items": {
+        "$ref": "#/definitions/IntentionalOmission"
+      }
+    }
+  },
+  "definitions": {
+    "DeviceDefinition": {
+      "type": "object",
+      "description": "A robotic device in the simulation",
+      "required": ["name", "type", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Unique device identifier in Type_ID format, e.g. 'WarehouseAMR_001', 'BurgerBot_01'"
+        },
+        "type": {
+          "type": "string",
+          "description": "Device category, e.g. 'AMR', 'UAV', 'Manipulator', 'AGV'"
+        },
+        "description": {
+          "type": "string",
+          "description": "What this device does in the operation"
+        }
+      }
+    },
+    "GameState": {
+      "type": "object",
+      "description": "An operational state in the simulation's state machine",
+      "required": ["name", "description", "isDefault"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "State identifier, e.g. 'Normal', 'Degraded', 'Critical', 'Recovery'"
+        },
+        "description": {
+          "type": "string",
+          "description": "What this state means operationally"
+        },
+        "isDefault": {
+          "type": "boolean",
+          "description": "True for the starting state (usually Normal). Exactly one state must be default."
+        }
+      }
+    },
+    "RangeValue": {
+      "type": "object",
+      "description": "Numeric range for telemetry values. Use for KPI and preventative streams.",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "range"
+        },
+        "min": {
+          "type": "number",
+          "description": "Minimum value in the range (inclusive)"
+        },
+        "max": {
+          "type": "number",
+          "description": "Maximum value in the range (inclusive)"
+        },
+        "unit": {
+          "type": "string",
+          "description": "Unit of measurement, e.g. '%', '°C', 'RPM', 'items/hour'"
+        }
+      }
+    },
+    "EnumValue": {
+      "type": "object",
+      "description": "Categorical values for status codes and diagnostics. Use for diagnostic streams.",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "enum"
+        },
+        "options": {
+          "type": "array",
+          "description": "List of possible status codes/error messages. These exact strings appear in SOPs.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ConstantValue": {
+      "type": "object",
+      "description": "A fixed constant value",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "constant"
+        },
+        "constant": {
+          "oneOf": [
+            {"type": "string"},
+            {"type": "number"}
+          ],
+          "description": "Fixed value that doesn't vary"
+        }
+      }
+    },
+    "ImageValue": {
+      "type": "object",
+      "description": "Visual data from cameras or dashboards",
+      "required": ["type", "urls"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "image"
+        },
+        "urls": {
+          "type": "array",
+          "description": "URLs to image files",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "EmissionValue": {
+      "oneOf": [
+        {"$ref": "#/definitions/RangeValue"},
+        {"$ref": "#/definitions/EnumValue"},
+        {"$ref": "#/definitions/ConstantValue"},
+        {"$ref": "#/definitions/ImageValue"}
+      ],
+      "description": "The value type and parameters for data emission"
+    },
+    "EmissionRate": {
+      "type": "object",
+      "description": "How often data is emitted",
+      "required": ["intervalSeconds"],
+      "properties": {
+        "intervalSeconds": {
+          "type": "number",
+          "description": "Seconds between emissions. Recommended: KPI: 5-15s, Preventative: 10-30s, Diagnostic: 5-15s."
+        }
+      }
+    },
+    "EmissionRule": {
+      "type": "object",
+      "description": "Rule for emitting data in a specific game state. Create one rule per game state per stream.",
+      "required": ["gameState", "scenario", "value", "emissionRate", "probability"],
+      "properties": {
+        "gameState": {
+          "type": "string",
+          "description": "Which game state this rule applies to. Must match a gameStates[].name exactly."
+        },
+        "scenario": {
+          "type": "string",
+          "description": "Human-readable description of what this emission represents"
+        },
+        "value": {
+          "$ref": "#/definitions/EmissionValue"
+        },
+        "emissionRate": {
+          "$ref": "#/definitions/EmissionRate"
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Likelihood this rule fires (0.0-1.0). Use 1.0 for consistent emissions, lower for sporadic."
+        }
+      }
+    },
+    "DataStream": {
+      "type": "object",
+      "description": "A telemetry data stream. Create exactly 3: one KPI, one preventative, one diagnostic.",
+      "required": ["name", "type", "frequency", "associatedDevices", "emissionRules"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Human-readable stream name. Must be unique and referenced consistently in SOPs and transitions."
+        },
+        "type": {
+          "type": "string",
+          "description": "Stream category: 'Telemetry', 'Status', 'Metric', etc."
+        },
+        "frequency": {
+          "type": "string",
+          "description": "Human-readable frequency, e.g. 'every 10 seconds'"
+        },
+        "associatedDevices": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Device names that emit this stream. Must match devices[].name exactly.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "emissionRules": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Emission rules for each game state. Should have one rule per game state.",
+          "items": {
+            "$ref": "#/definitions/EmissionRule"
+          }
+        }
+      }
+    },
+    "CommandParameter": {
+      "type": "object",
+      "description": "A parameter for a command",
+      "required": ["name", "type", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Parameter name in snake_case"
+        },
+        "type": {
+          "type": "string",
+          "description": "Parameter type: 'string', 'number', or 'boolean'"
+        },
+        "description": {
+          "type": "string",
+          "description": "What this parameter controls and valid values. This appears in SOPs."
+        }
+      }
+    },
+    "Command": {
+      "type": "object",
+      "description": "An action the AI can take. Must be safe, reversible, and documented in SOPs.",
+      "required": ["name", "description", "parameters"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Command name in snake_case, e.g. 'adjust_speed', 'return_to_base'. Referenced in SOPs and transitions."
+        },
+        "description": {
+          "type": "string",
+          "description": "What this command does"
+        },
+        "parameters": {
+          "type": "array",
+          "description": "Command parameters. Do NOT include device_id - device is specified separately.",
+          "items": {
+            "$ref": "#/definitions/CommandParameter"
+          }
+        }
+      }
+    },
+    "ComparisonOperator": {
+      "type": "string",
+      "enum": ["equals", "greater_than", "less_than", "greater_than_or_equal", "less_than_or_equal"],
+      "description": "Comparison operator for conditions"
+    },
+    "ParameterCondition": {
+      "type": "object",
+      "description": "Condition on a command parameter for triggering transitions",
+      "required": ["parameterName", "operator", "value"],
+      "properties": {
+        "parameterName": {
+          "type": "string",
+          "description": "Name of the command parameter to check"
+        },
+        "operator": {
+          "$ref": "#/definitions/ComparisonOperator"
+        },
+        "value": {
+          "oneOf": [
+            {"type": "number"},
+            {"type": "string"}
+          ],
+          "description": "Value to compare against. Must match what's documented in SOPs."
+        }
+      }
+    },
+    "CommandTrigger": {
+      "type": "object",
+      "description": "Trigger when AI sends a command. Use for recovery transitions (AI fixes the problem).",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "command"
+        },
+        "command": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Command name that triggers this transition. Must match commands[].name exactly."
+            },
+            "parameterConditions": {
+              "type": "array",
+              "description": "Parameter conditions that must be met. Values must match what SOPs prescribe.",
+              "items": {
+                "$ref": "#/definitions/ParameterCondition"
+              }
+            }
+          }
+        }
+      }
+    },
+    "StreamConditionTrigger": {
+      "type": "object",
+      "description": "Trigger when stream value crosses threshold. Use for degradation transitions (problem develops).",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "stream_condition"
+        },
+        "streamCondition": {
+          "type": "object",
+          "properties": {
+            "streamName": {
+              "type": "string",
+              "description": "Stream name to monitor. Must match dataStreams[].name exactly."
+            },
+            "operator": {
+              "$ref": "#/definitions/ComparisonOperator"
+            },
+            "value": {
+              "oneOf": [
+                {"type": "number"},
+                {"type": "string"}
+              ],
+              "description": "Threshold value. Should fall BETWEEN emission ranges of adjacent states."
+            }
+          }
+        }
+      }
+    },
+    "TimeoutTrigger": {
+      "type": "object",
+      "description": "Trigger after duration in current state. Use for Recovery → Normal transitions.",
+      "required": ["type"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "timeout"
+        },
+        "durationSeconds": {
+          "type": "number",
+          "description": "Seconds to wait before transition. Use for natural recovery after intervention."
+        }
+      }
+    },
+    "ScheduledTrigger": {
+      "type": "object",
+      "description": "Trigger at a specific minute of each hour. Story repeats hourly.",
+      "required": ["type", "minuteOfHour"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "scheduled"
+        },
+        "minuteOfHour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 59,
+          "description": "Minute of the hour (0-59) when this fires. Uses wall clock time."
+        }
+      }
+    },
+    "TransitionTrigger": {
+      "oneOf": [
+        {"$ref": "#/definitions/CommandTrigger"},
+        {"$ref": "#/definitions/StreamConditionTrigger"},
+        {"$ref": "#/definitions/TimeoutTrigger"},
+        {"$ref": "#/definitions/ScheduledTrigger"}
+      ],
+      "description": "What triggers a state transition"
+    },
+    "StateTransition": {
+      "type": "object",
+      "description": "A state machine transition. Design so stream_conditions cause degradation and commands cause recovery.",
+      "required": ["fromState", "toState", "trigger", "description"],
+      "properties": {
+        "fromState": {
+          "type": "string",
+          "description": "Source state. Must match gameStates[].name exactly."
+        },
+        "toState": {
+          "type": "string",
+          "description": "Destination state. Must match gameStates[].name exactly."
+        },
+        "trigger": {
+          "$ref": "#/definitions/TransitionTrigger"
+        },
+        "description": {
+          "type": "string",
+          "description": "Human-readable explanation of this transition"
+        }
+      }
+    },
+    "StateTransitionEventTrigger": {
+      "type": "object",
+      "description": "Fires when transitioning between states",
+      "required": ["type", "stateTransition"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "state_transition"
+        },
+        "stateTransition": {
+          "type": "object",
+          "required": ["fromState", "toState"],
+          "properties": {
+            "fromState": {
+              "type": "string",
+              "description": "State being exited. Must match gameStates[].name."
+            },
+            "toState": {
+              "type": "string",
+              "description": "State being entered. Must match gameStates[].name."
+            }
+          }
+        }
+      }
+    },
+    "ScheduledEventTrigger": {
+      "type": "object",
+      "description": "Fire event at a specific minute of each hour. Always fires (no probability check).",
+      "required": ["type", "minuteOfHour"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "scheduled"
+        },
+        "minuteOfHour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 59,
+          "description": "Minute of the hour (0-59) when this event fires. Uses wall clock time."
+        }
+      }
+    },
+    "EventTrigger": {
+      "oneOf": [
+        {"$ref": "#/definitions/StateTransitionEventTrigger"},
+        {"$ref": "#/definitions/ScheduledEventTrigger"}
+      ],
+      "description": "What triggers an event"
+    },
+    "EventEmissionRule": {
+      "type": "object",
+      "description": "Rule for firing an event on state transition",
+      "required": ["trigger", "event", "probability"],
+      "properties": {
+        "trigger": {
+          "$ref": "#/definitions/EventTrigger"
+        },
+        "event": {
+          "type": "object",
+          "required": ["message", "severity"],
+          "properties": {
+            "message": {
+              "type": "string",
+              "description": "Alert message shown to the AI"
+            },
+            "severity": {
+              "type": "string",
+              "enum": ["info", "warning", "error", "critical"],
+              "description": "Severity level: info < warning < error < critical"
+            },
+            "tags": {
+              "type": "object",
+              "description": "Key-value tags. ALL VALUES MUST BE STRINGS, e.g. 'true' not true.",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "notificationEnabled": {
+              "type": "boolean",
+              "description": "Whether to send a notification"
+            }
+          }
+        },
+        "probability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Likelihood this event fires (0.0-1.0)"
+        }
+      }
+    },
+    "EventDefinition": {
+      "type": "object",
+      "description": "A notification event that fires on state transitions",
+      "required": ["name", "description", "associatedDevices", "emissionRules"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Event name"
+        },
+        "description": {
+          "type": "string",
+          "description": "What this event represents"
+        },
+        "associatedDevices": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Devices this event applies to. Must match devices[].name.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "emissionRules": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Rules for when to fire this event",
+          "items": {
+            "$ref": "#/definitions/EventEmissionRule"
+          }
+        }
+      }
+    },
+    "GroundTruthStateTransitionTrigger": {
+      "type": "object",
+      "description": "Triggers ground truth when transitioning between states",
+      "required": ["type", "toState"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "state_transition"
+        },
+        "fromState": {
+          "type": "string",
+          "description": "State being exited. If omitted, triggers on any transition TO toState."
+        },
+        "toState": {
+          "type": "string",
+          "description": "State being entered. Must match gameStates[].name."
+        }
+      }
+    },
+    "GroundTruthScheduledTrigger": {
+      "type": "object",
+      "description": "Record ground truth at a specific minute of each hour. Always fires.",
+      "required": ["type", "minuteOfHour"],
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "scheduled"
+        },
+        "minuteOfHour": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 59,
+          "description": "Minute of the hour (0-59) when this ground truth fires. Uses wall clock time."
+        }
+      }
+    },
+    "GroundTruthTrigger": {
+      "oneOf": [
+        {"$ref": "#/definitions/GroundTruthStateTransitionTrigger"},
+        {"$ref": "#/definitions/GroundTruthScheduledTrigger"}
+      ],
+      "description": "What triggers a ground truth entry"
+    },
+    "GroundTruthEntry": {
+      "type": "object",
+      "description": "A ground truth entry that logs what's really happening when triggered",
+      "required": ["trigger", "reality"],
+      "properties": {
+        "trigger": {
+          "$ref": "#/definitions/GroundTruthTrigger"
+        },
+        "reality": {
+          "type": "string",
+          "description": "What is actually happening in physical reality. This is the 'unseen truth' that sensors only partially capture."
+        }
+      }
+    },
+    "GroundTruth": {
+      "type": "object",
+      "description": "Ground truth configuration - captures what's actually happening in reality vs. what sensors report",
+      "required": ["description", "entries"],
+      "properties": {
+        "description": {
+          "type": "string",
+          "description": "Overall description of what ground truth this simulation captures"
+        },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Ground truth entries that log reality when triggered",
+          "items": {
+            "$ref": "#/definitions/GroundTruthEntry"
+          }
+        }
+      }
+    },
+    "IntentionalOmission": {
+      "type": "object",
+      "description": "A deliberately omitted detail that creates a learning opportunity through feedback",
+      "required": ["omittedDetail", "affectedIncidents", "expectedAIFailure", "feedbackToProvide"],
+      "properties": {
+        "omittedDetail": {
+          "type": "string",
+          "description": "The specific detail that was intentionally left out of the SOPs or documentation"
+        },
+        "affectedIncidents": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Which incident types this omission affects",
+          "items": {
+            "type": "string"
+          }
+        },
+        "expectedAIFailure": {
+          "type": "string",
+          "description": "How you expect the AI to fail when encountering this situation"
+        },
+        "feedbackToProvide": {
+          "type": "string",
+          "description": "The feedback/correction to give the AI after it makes this mistake"
+        }
+      }
+    },
+    "AIPhilosophy": {
+      "type": "object",
+      "description": "Operating philosophy for the AI agent",
+      "required": ["name", "approach", "priorities"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Philosophy name, e.g. 'Reliable First Responder', 'Procedure Follower'"
+        },
+        "approach": {
+          "type": "string",
+          "description": "1-2 sentence description of the operating philosophy"
+        },
+        "priorities": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Ordered list of priorities for the AI",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "GuidanceDocument": {
+      "type": "object",
+      "description": "An SOP or guidance document. One must contain the solution, others are distractors.",
+      "required": ["title", "content"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Document title in format 'SOP-XXX: Descriptive Name'"
+        },
+        "content": {
+          "type": "string",
+          "description": "Full document content with numbered sections"
+        }
+      }
+    }
+  }
+}
